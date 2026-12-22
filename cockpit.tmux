@@ -234,10 +234,60 @@ cockpit_restyle status-right-length 80 40
 cockpit_restyle message-style         bg=default,fg=default,reverse      bg=yellow,fg=black
 # vi/emacs command mode inside the prompt — bold rather than a second pinned hue
 cockpit_restyle message-command-style bg=default,fg=default,reverse,bold bg=black,fg=yellow
+# tmux 3.8+ carries its own light/dark palette (themeyellow …), which cockpit tunes
+# to 4.5:1 below; the terminal's ansi slots are whatever the theme author picked
+# (Iceberg Light's yellow is 2.9:1 on its own background). Older tmux keeps ansi.
+has_theme=""
+_tm show-option -sv light-theme-yellow >/dev/null 2>&1 && has_theme=theme
+
 # copy-mode: the hue is what carries the meaning, so keep it and drop the ink only
-cockpit_restyle mode-style                    fg=yellow,reverse  noattr,bg=yellow,fg=black bg=yellow,fg=black
-cockpit_restyle copy-mode-match-style         fg=cyan,reverse    bg=cyan,fg=black
-cockpit_restyle copy-mode-current-match-style fg=magenta,reverse bg=magenta,fg=black
-cockpit_restyle copy-mode-mark-style          fg=red,reverse     bg=red,fg=black
+cockpit_restyle mode-style                    "fg=${has_theme}yellow,reverse"  noattr,bg=yellow,fg=black bg=yellow,fg=black
+cockpit_restyle copy-mode-match-style         "fg=${has_theme}cyan,reverse"    bg=cyan,fg=black
+cockpit_restyle copy-mode-current-match-style "fg=${has_theme}magenta,reverse" bg=magenta,fg=black
+cockpit_restyle copy-mode-mark-style          "fg=${has_theme}red,reverse"     bg=red,fg=black
 # prefix+Space menu — cockpit's own surface, so its selection follows the [S] accent
 cockpit_restyle menu-selected-style "fg=$c_sessions,reverse,bold" bg=yellow,fg=black
+
+if [ -n "$has_theme" ]; then
+  # tmux 3.8's palette, written out whole so one table owns it and the colour
+  # test can measure every row. Each text slot holds WCAG AA (4.5:1) against both
+  # #ffffff and Iceberg Light's dimmer #e8e9ec (dark: #0d1117 and Iceberg Dark's
+  # #161821); themewhite on themedarkgrey (menus, popups) holds it too.
+  # tmux hardcodes `fg=themelightgrey` into choose-tree's list, header and info
+  # pane and into every border, so the palette is the one place that grey is
+  # fixed. Shipped light values were 1.3:1 (light-grey), 2.7 (yellow), 3.4 (blue,
+  # cyan, green); dark red was 4.45. Unchanged rows are tmux's own names as hex.
+  # 16-colour fallbacks stay tmux's own.
+  #                slot                    256+ colour   16-colour fallback
+  cockpit_palette() { cockpit_restyle "$1" "#{?#{e|>=:#{client_colours},256},$2,$3}"; }
+  cockpit_palette light-theme-black        '#1a1a1a'     black   # gray10
+  cockpit_palette light-theme-white        '#f2f2f2'     white   # gray95
+  cockpit_palette light-theme-light-grey   '#595959'     white   # was gray80
+  cockpit_palette light-theme-dark-grey    '#404040'     black   # was gray45
+  cockpit_palette light-theme-green        '#006400'     green   # was seagreen
+  cockpit_palette light-theme-yellow       '#7a5a00'     yellow  # was darkgoldenrod
+  cockpit_palette light-theme-red          '#8b3a3a'     red     # indianred4
+  cockpit_palette light-theme-blue         '#36648b'     blue    # was steelblue
+  cockpit_palette light-theme-cyan         '#006b75'     cyan    # was darkcyan
+  cockpit_palette light-theme-magenta      '#551a8b'     magenta # purple4
+  cockpit_palette dark-theme-black         '#0d0d0d'     black   # gray5
+  cockpit_palette dark-theme-white         '#e5e5e5'     white   # gray90
+  cockpit_palette dark-theme-light-grey    '#b3b3b3'     white   # gray70
+  cockpit_palette dark-theme-dark-grey     '#262626'     black   # gray15
+  cockpit_palette dark-theme-green         '#9acd32'     green   # yellowgreen
+  cockpit_palette dark-theme-yellow        '#b8860b'     yellow  # darkgoldenrod
+  cockpit_palette dark-theme-red           '#e57373'     red     # was indianred
+  cockpit_palette dark-theme-blue          '#6ca6cd'     blue    # skyblue3
+  cockpit_palette dark-theme-cyan          '#5f9ea0'     cyan    # cadetblue
+  cockpit_palette dark-theme-magenta       '#9370db'     magenta # mediumpurple
+
+  # choose-tree's preview (prefix+s, a click on a session name): tmux draws each
+  # window's name in a box filled with themedarkgrey, inked themeblue/themered —
+  # a colour on a grey, which no palette keeps readable in both themes. The frame
+  # goes onto the terminal's own background (its lines in the now-AA grey), and
+  # each name becomes a chip like [S]/[G]: `reverse` puts the hue behind it and
+  # takes the ink from the terminal.
+  cockpit_restyle tree-mode-border-style bg=default,fg=themelightgrey
+  cockpit_restyle tree-mode-preview-style \
+    "fg=#{?#{||:#{&&:#{pane_format},#{pane_active}},#{&&:#{window_format},#{window_active}}},themered,themeblue},reverse,bold"
+fi

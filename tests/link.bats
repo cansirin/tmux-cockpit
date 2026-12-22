@@ -30,7 +30,7 @@ setup() {
   [ "$status" -eq 0 ]
   after="$(ls "$BIN" | sort)"
   [ "$before" = "$after" ]
-  [[ "$output" == *"ok "* ]]   # second pass reports the existing link as ok
+  [[ "$output" == *"ok "* ]] || false   # second pass reports the existing link as ok
 }
 
 @test "repoints a stale symlink to the correct source" {
@@ -47,7 +47,7 @@ setup() {
   [ "$status" -eq 0 ]
   [ ! -L "$BIN/tmsg" ]                       # still a real file, not replaced
   [ "$(cat "$BIN/tmsg")" = "i am real" ]
-  [[ "$output" == *"skip"* ]]
+  [[ "$output" == *"skip"* ]] || false
 }
 
 @test "creates the bin dir when missing" {
@@ -66,7 +66,7 @@ setup() {
   [ "$status" -eq 0 ]
   [ ! -e "$BIN/gone-away" ]
   [ ! -L "$BIN/gone-away" ]
-  [[ "$output" == *"pruned"* ]]
+  [[ "$output" == *"pruned"* ]] || false
   [ -L "$BIN/tmsg" ]                          # the live links are untouched
 }
 

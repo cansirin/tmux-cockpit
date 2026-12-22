@@ -21,16 +21,16 @@ teardown() {
   COCKPIT_SOCKET="$COCKPIT_SOCKET" bash "${BATS_TEST_DIRNAME}/../cockpit.tmux"
   run tmux -L "$COCKPIT_SOCKET" display-message -p -t base '#{E:@cockpit-segment-sessions}'
   [ "$status" -eq 0 ]
-  [[ "$output" == *base* ]]
-  [[ "$output" == *alpha* ]]
-  [[ "$output" == *"#["* ]]   # rendered with tmux style tags (the [S] accent)
+  [[ "$output" == *base* ]] || false
+  [[ "$output" == *alpha* ]] || false
+  [[ "$output" == *"#["* ]] || false   # rendered with tmux style tags (the [S] accent)
 }
 
 @test "the sessions segment honors @cockpit-color-sessions" {
   tmux -L "$COCKPIT_SOCKET" set -g @cockpit-color-sessions colour99
   COCKPIT_SOCKET="$COCKPIT_SOCKET" bash "${BATS_TEST_DIRNAME}/../cockpit.tmux"
   run tmux -L "$COCKPIT_SOCKET" display-message -p -t base '#{E:@cockpit-segment-sessions}'
-  [[ "$output" == *"fg=colour99"* ]]   # the configured accent, not the default
+  [[ "$output" == *"fg=colour99"* ]] || false   # the configured accent, not the default
 }
 
 @test "each session name is its own click target, the [S] chip opens the picker" {
@@ -38,7 +38,7 @@ teardown() {
   COCKPIT_SOCKET="$COCKPIT_SOCKET" bash "${BATS_TEST_DIRNAME}/../cockpit.tmux"
   run tmux -L "$COCKPIT_SOCKET" display-message -p -t base '#{E:@cockpit-segment-sessions}'
   [ "$(grep -o 'range=session|\$[0-9]*' <<<"$output" | sort -u | wc -l)" -eq 2 ]   # one per session
-  [[ "$output" == "#[range=left]"*" S "* ]]   # the chip routes to StatusLeft
+  [[ "$output" == "#[range=left]"*" S "* ]] || false   # the chip routes to StatusLeft
 }
 
 @test "the -list sessions segment opens a list and never crashes tmux without a client" {
@@ -46,18 +46,18 @@ teardown() {
   COCKPIT_SOCKET="$COCKPIT_SOCKET" bash "${BATS_TEST_DIRNAME}/../cockpit.tmux"
   run tmux -L "$COCKPIT_SOCKET" display-message -p -t base '#{E:@cockpit-segment-sessions-list}'
   [ "$status" -eq 0 ]
-  [[ "$output" == *"list=left-marker"*"#[nolist]" ]]
-  [[ "$output" == *base* && "$output" == *alpha* ]]
+  [[ "$output" == *"list=left-marker"*"#[nolist]" ]] || false
+  [[ "$output" == *base* && "$output" == *alpha* ]] || false
   run tmux -L "$COCKPIT_SOCKET" has-session -t base   # the server survived the expansion
   [ "$status" -eq 0 ]
   run tmux -L "$COCKPIT_SOCKET" display-message -p -t base '#{E:@cockpit-segment-sessions}'
-  [[ "$output" != *"list="* ]]   # the plain segment never opens a list
+  [[ "$output" != *"list="* ]] || false   # the plain segment never opens a list
 }
 
 @test "the -list sessions segment focuses the client's own session" {
   COCKPIT_SOCKET="$COCKPIT_SOCKET" bash "${BATS_TEST_DIRNAME}/../cockpit.tmux"
   run tmux -L "$COCKPIT_SOCKET" show-option -gv @cockpit-segment-sessions-list
-  [[ "$output" == *'#{?#{==:#{session_name},#{client_session}},'*"list=focus"* ]]
+  [[ "$output" == *'#{?#{==:#{session_name},#{client_session}},'*"list=focus"* ]] || false
 }
 
 @test "default layout builds a 4-pane cockpit" {
@@ -74,27 +74,27 @@ teardown() {
   # capture the main pane by id (index-agnostic)
   main="$(tmux -L "$COCKPIT_SOCKET" list-panes -t withcmd -F '#{pane_id}' | head -1)"
   run tmux -L "$COCKPIT_SOCKET" capture-pane -t "$main" -p
-  [[ "$output" == *hello-cockpit* ]]
+  [[ "$output" == *hello-cockpit* ]] || false
 }
 
 @test "menu has the full default entries and honors @cockpit-menu-extra" {
   tmux -L "$COCKPIT_SOCKET" set -g @cockpit-menu-extra '"hello extra" H "display hi"'
   COCKPIT_SOCKET="$COCKPIT_SOCKET" bash "${BATS_TEST_DIRNAME}/../cockpit.tmux"
   run tmux -L "$COCKPIT_SOCKET" list-keys -T prefix
-  [[ "$output" == *"rename window"* ]]   # a restored default entry
-  [[ "$output" == *"reload config"* ]]   # another restored default entry
-  [[ "$output" == *"JUMP to project"* ]] # the built-in project picker entry
-  [[ "$output" == *"edit reminders"* ]]  # the reminders editor entry
-  [[ "$output" == *"add reminder"* ]]    # the quick-capture entry
-  [[ "$output" == *"hello extra"* ]]     # the user-supplied extra entry
+  [[ "$output" == *"rename window"* ]] || false   # a restored default entry
+  [[ "$output" == *"reload config"* ]] || false   # another restored default entry
+  [[ "$output" == *"JUMP to project"* ]] || false # the built-in project picker entry
+  [[ "$output" == *"edit reminders"* ]] || false  # the reminders editor entry
+  [[ "$output" == *"add reminder"* ]] || false    # the quick-capture entry
+  [[ "$output" == *"hello extra"* ]] || false     # the user-supplied extra entry
 }
 
 @test "status-left wires in the [G] git context" {
   COCKPIT_SOCKET="$COCKPIT_SOCKET" bash "${BATS_TEST_DIRNAME}/../cockpit.tmux"
   run tmux -L "$COCKPIT_SOCKET" show-option -gv status-left
-  [[ "$output" == *"#{E:@cockpit-segment-git}"* ]]
+  [[ "$output" == *"#{E:@cockpit-segment-git}"* ]] || false
   run tmux -L "$COCKPIT_SOCKET" show-option -gv @cockpit-segment-git
-  [[ "$output" == *"git-context.sh"* ]]
+  [[ "$output" == *"git-context.sh"* ]] || false
 }
 
 @test "sessionizer creates a session from a path argument" {
@@ -172,10 +172,10 @@ teardown() {
   PATH="$stub:$PATH" TMUX="fake" bash "$SCRIPTS/sessionizer.sh" 2>/dev/null || true
 
   run cat "$BATS_TEST_TMPDIR/candidates"
-  [[ "$output" == *"$root/inroot"* ]]   # 1. a child of a configured root
-  [[ "$output" == *"$loose"* ]]         # 2. a literal @cockpit-extra dir
-  [[ "$output" == *"$visited"* ]]       # 3. a zoxide-visited dir, in no root
-  [[ "$output" != *"/gone/stale"* ]]    # zoxide's stale entries are filtered out
+  [[ "$output" == *"$root/inroot"* ]] || false   # 1. a child of a configured root
+  [[ "$output" == *"$loose"* ]] || false         # 2. a literal @cockpit-extra dir
+  [[ "$output" == *"$visited"* ]] || false       # 3. a zoxide-visited dir, in no root
+  [[ "$output" != *"/gone/stale"* ]] || false    # zoxide's stale entries are filtered out
 }
 
 @test "@cockpit-zoxide off drops the frecency source, keeping the configured roots" {
@@ -192,8 +192,8 @@ teardown() {
   PATH="$stub:$PATH" TMUX="fake" bash "$SCRIPTS/sessionizer.sh" 2>/dev/null || true
 
   run cat "$BATS_TEST_TMPDIR/candidates"
-  [[ "$output" == *"$root/inroot"* ]]
-  [[ "$output" != *"$visited"* ]]
+  [[ "$output" == *"$root/inroot"* ]] || false
+  [[ "$output" != *"$visited"* ]] || false
 }
 
 @test "a non-numeric @cockpit-zoxide-limit falls back, never leaking head's error into the picker" {
@@ -210,9 +210,9 @@ teardown() {
   PATH="$stub:$PATH" TMUX="fake" bash "$SCRIPTS/sessionizer.sh" 2>/dev/null || true
 
   run cat "$BATS_TEST_TMPDIR/candidates"
-  [[ "$output" == *"$visited"* ]]     # zoxide source survives the bad value
-  [[ "$output" != *"illegal"* ]]      # and head's usage error never lands in the list
-  [[ "$output" != *"usage"* ]]
+  [[ "$output" == *"$visited"* ]] || false     # zoxide source survives the bad value
+  [[ "$output" != *"illegal"* ]] || false      # and head's usage error never lands in the list
+  [[ "$output" != *"usage"* ]] || false
 }
 
 @test "picker offers the project, not the folder it sits in nor its subfolders" {
@@ -234,10 +234,10 @@ teardown() {
   PATH="$stub:$PATH" TMUX="fake" bash "$SCRIPTS/sessionizer.sh" 2>/dev/null || true
 
   run cat "$BATS_TEST_TMPDIR/candidates"
-  [[ "$output" == *"$proj"* ]]                      # the project is offered
-  [[ "$output" != *"$proj/machine-learning"* ]]     # its subfolders are not
-  [[ "$output" != *"$proj/security"* ]]
-  [[ "$output" == *"$root/inroot"* ]]               # configured roots unaffected
+  [[ "$output" == *"$proj"* ]] || false                      # the project is offered
+  [[ "$output" != *"$proj/machine-learning"* ]] || false     # its subfolders are not
+  [[ "$output" != *"$proj/security"* ]] || false
+  [[ "$output" == *"$root/inroot"* ]] || false               # configured roots unaffected
   # the project outranks the container it sits in, so it comes first — the
   # container is kept but ranked below, which is fzf's problem and not ours
   first_zoxide="$(printf '%s\n' "$output" | grep "^$BATS_TEST_TMPDIR/desk" | head -1)"
@@ -261,10 +261,10 @@ teardown() {
   PATH="$stub:$PATH" TMUX="fake" bash "$SCRIPTS/sessionizer.sh" 2>/dev/null || true
 
   run cat "$BATS_TEST_TMPDIR/candidates"
-  [[ "$output" != *".cockpit-test-hidden"* ]]
+  [[ "$output" != *".cockpit-test-hidden"* ]] || false
   [ "$(printf '%s\n' "$output" | grep -cx "$HOME")" -eq 0 ]
   [ "$(printf '%s\n' "$output" | grep -cx "/")" -eq 0 ]
-  [[ "$output" == *"$root/inroot"* ]]
+  [[ "$output" == *"$root/inroot"* ]] || false
 }
 
 @test "picker sorts the configured block instead of leaving it in dirent order" {
@@ -305,7 +305,7 @@ teardown() {
   PATH="$stub:$PATH" TMUX="fake" bash "$SCRIPTS/sessionizer.sh" 2>/dev/null || true
 
   run cat "$BATS_TEST_TMPDIR/candidates"
-  [[ "$output" == *"$real"* ]]   # the only survivor of the filter, so it fits in 1
+  [[ "$output" == *"$real"* ]] || false   # the only survivor of the filter, so it fits in 1
 }
 
 @test "an ancestor of a configured root is never offered — it is furniture" {
@@ -325,7 +325,7 @@ teardown() {
 
   run cat "$BATS_TEST_TMPDIR/candidates"
   [ "$(printf '%s\n' "$output" | grep -cx "$parent")" -eq 0 ]
-  [[ "$output" == *"$root/realproj"* ]]
+  [[ "$output" == *"$root/realproj"* ]] || false
 }
 
 @test "a root reached by a second name (symlink) is still not offered" {
@@ -344,7 +344,7 @@ teardown() {
 
   run cat "$BATS_TEST_TMPDIR/candidates"
   [ "$(printf '%s\n' "$output" | grep -cx "$BATS_TEST_TMPDIR/aliasroot")" -eq 0 ]
-  [[ "$output" == *"$root/proj"* ]]
+  [[ "$output" == *"$root/proj"* ]] || false
 }
 
 @test "a configured root is never offered as a project, however often it is visited" {
@@ -362,7 +362,7 @@ teardown() {
 
   run cat "$BATS_TEST_TMPDIR/candidates"
   [ "$(printf '%s\n' "$output" | grep -cx "$root")" -eq 0 ]
-  [[ "$output" == *"$root/realproj"* ]]
+  [[ "$output" == *"$root/realproj"* ]] || false
 }
 
 @test "the root scan skips dot-dirs — .claude under a root is not a project" {
@@ -378,9 +378,9 @@ teardown() {
   PATH="$stub:$PATH" TMUX="fake" bash "$SCRIPTS/sessionizer.sh" 2>/dev/null || true
 
   run cat "$BATS_TEST_TMPDIR/candidates"
-  [[ "$output" == *"$root/realproj"* ]]
-  [[ "$output" != *".claude"* ]]
-  [[ "$output" != *".github"* ]]
+  [[ "$output" == *"$root/realproj"* ]] || false
+  [[ "$output" != *".claude"* ]] || false
+  [[ "$output" != *".github"* ]] || false
 }
 
 # ── no server yet: the picker run from a plain shell ──────────────────────────

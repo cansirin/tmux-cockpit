@@ -33,35 +33,35 @@ installed_tmux_is() {
   installed_tmux_is 99.9
   run bash "$SCRIPTS/topbar.sh"
   [ "$status" -eq 0 ]
-  [[ "$output" == *"installed is 99.9: restart tmux"* ]]
+  [[ "$output" == *"installed is 99.9: restart tmux"* ]] || false
 }
 
 @test "topbar puts the stale-server warning ahead of the reminders" {
   installed_tmux_is 99.9
   tmux -L "$COCKPIT_SOCKET" set -g @cockpit-reminders "ship the PR"
   run bash "$SCRIPTS/topbar.sh"
-  [[ "$output" == *"restart tmux"*"ship the PR"* ]]
+  [[ "$output" == *"restart tmux"*"ship the PR"* ]] || false
 }
 
 @test "topbar says nothing about the server when it is the installed tmux" {
   tmux -L "$COCKPIT_SOCKET" set -g @cockpit-reminders "ship the PR"
   run bash "$SCRIPTS/topbar.sh"
-  [[ "$output" == *"ship the PR"* ]]
-  [[ "$output" != *"restart tmux"* ]]
+  [[ "$output" == *"ship the PR"* ]] || false
+  [[ "$output" != *"restart tmux"* ]] || false
 }
 
 @test "topbar shows an inline reminder" {
   tmux -L "$COCKPIT_SOCKET" set -g @cockpit-reminders "ship the PR"
   run bash "$SCRIPTS/topbar.sh"
   [ "$status" -eq 0 ]
-  [[ "$output" == *"ship the PR"* ]]
+  [[ "$output" == *"ship the PR"* ]] || false
 }
 
 @test "topbar honors @cockpit-color-reminders" {
   tmux -L "$COCKPIT_SOCKET" set -g @cockpit-reminders "ship the PR"
   tmux -L "$COCKPIT_SOCKET" set -g @cockpit-color-reminders colour99
   run bash "$SCRIPTS/topbar.sh"
-  [[ "$output" == *"fg=colour99"* ]]   # the configured accent, not the default
+  [[ "$output" == *"fg=colour99"* ]] || false   # the configured accent, not the default
 }
 
 @test "topbar shows file reminders, skipping # comments and blank lines" {
@@ -70,9 +70,9 @@ installed_tmux_is() {
   tmux -L "$COCKPIT_SOCKET" set -g @cockpit-reminders-file "$f"
   run bash "$SCRIPTS/topbar.sh"
   [ "$status" -eq 0 ]
-  [[ "$output" == *"standup at 10"* ]]
-  [[ "$output" == *"deploy widget"* ]]
-  [[ "$output" != *"a comment"* ]]
+  [[ "$output" == *"standup at 10"* ]] || false
+  [[ "$output" == *"deploy widget"* ]] || false
+  [[ "$output" != *"a comment"* ]] || false
 }
 
 @test "topbar shows file and inline reminders together" {
@@ -82,8 +82,8 @@ installed_tmux_is() {
   tmux -L "$COCKPIT_SOCKET" set -g @cockpit-reminders "from inline"
   run bash "$SCRIPTS/topbar.sh"
   [ "$status" -eq 0 ]
-  [[ "$output" == *"from the file"* ]]
-  [[ "$output" == *"from inline"* ]]
+  [[ "$output" == *"from the file"* ]] || false
+  [[ "$output" == *"from inline"* ]] || false
 }
 
 @test "cockpit.tmux adds a reminders row (status 2) when reminders are configured" {
@@ -94,7 +94,7 @@ installed_tmux_is() {
   run tmux -L "$COCKPIT_SOCKET" show-option -gv 'status-format[1]'
   [ "$output" = "#[align=left]#{E:@cockpit-segment-reminders}" ]   # row 1 is the [R] line
   run tmux -L "$COCKPIT_SOCKET" show-option -gv @cockpit-segment-reminders
-  [[ "$output" == *"topbar.sh"* ]]
+  [[ "$output" == *"topbar.sh"* ]] || false
 }
 
 @test "cockpit.tmux leaves a row 1 you set yourself alone, on every load" {
@@ -115,9 +115,9 @@ installed_tmux_is() {
 @test "cockpit.tmux publishes [S] and [G] as segments and lays them out on status-left" {
   COCKPIT_SOCKET="$COCKPIT_SOCKET" bash "${BATS_TEST_DIRNAME}/../cockpit.tmux"
   run tmux -L "$COCKPIT_SOCKET" show-option -gv @cockpit-segment-sessions
-  [[ "$output" == *'#{S:'* ]]
+  [[ "$output" == *'#{S:'* ]] || false
   run tmux -L "$COCKPIT_SOCKET" show-option -gv @cockpit-segment-git
-  [[ "$output" == *"git-context.sh"* ]]
+  [[ "$output" == *"git-context.sh"* ]] || false
   run tmux -L "$COCKPIT_SOCKET" show-option -gv status-left
   [ "$output" = "#{E:@cockpit-segment-sessions}  #{E:@cockpit-segment-git}" ]
 }
@@ -135,7 +135,7 @@ installed_tmux_is() {
   tmux -L "$COCKPIT_SOCKET" set -g status-left "#[fg=blue,reverse,bold] S #[default] #($s/session-list.sh)  #($s/git-context.sh '#{pane_current_path}')"
   COCKPIT_SOCKET="$COCKPIT_SOCKET" bash "${BATS_TEST_DIRNAME}/../cockpit.tmux"
   run tmux -L "$COCKPIT_SOCKET" show-option -gv status-left
-  [[ "$output" == *"@cockpit-segment-sessions"* ]]
+  [[ "$output" == *"@cockpit-segment-sessions"* ]] || false
 }
 
 @test "edit-reminders creates the reminders file (so the menu entry can edit it)" {
@@ -150,7 +150,7 @@ installed_tmux_is() {
   tmux -L "$COCKPIT_SOCKET" set -g @cockpit-reminders-file "$f"
   bash "$SCRIPTS/add-reminder.sh" call the bank
   run cat "$f"
-  [[ "$output" == *"call the bank"* ]]
+  [[ "$output" == *"call the bank"* ]] || false
 }
 
 @test "add-reminder ignores empty input" {

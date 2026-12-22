@@ -15,13 +15,13 @@ teardown() {
   COCKPIT_SOCKET="$COCKPIT_SOCKET" bash "$SCRIPTS/tmsg.sh" "$pane" echo cockpit-tmsg-ok
   sleep 0.4
   run tmux -L "$COCKPIT_SOCKET" capture-pane -t "$pane" -p
-  [[ "$output" == *cockpit-tmsg-ok* ]]
+  [[ "$output" == *cockpit-tmsg-ok* ]] || false
 }
 
 @test "tmsg errors out without a message" {
   run bash "$SCRIPTS/tmsg.sh" %0
   [ "$status" -eq 2 ]
-  [[ "$output" == *usage* ]]
+  [[ "$output" == *usage* ]] || false
 }
 
 @test "tmsg works invoked through a symlink (PATH install)" {
@@ -31,5 +31,5 @@ teardown() {
   COCKPIT_SOCKET="$COCKPIT_SOCKET" "$BATS_TEST_TMPDIR/tmsg" "$pane" echo via-symlink-ok
   sleep 0.4
   run tmux -L "$COCKPIT_SOCKET" capture-pane -t "$pane" -p
-  [[ "$output" == *via-symlink-ok* ]]
+  [[ "$output" == *via-symlink-ok* ]] || false
 }
