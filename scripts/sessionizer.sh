@@ -7,9 +7,27 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 if [[ $# -eq 1 ]]; then
   selected="$1"
 else
-  paths="$(_tm show-option -gqv @cockpit-paths 2>/dev/null)"
-  [[ -z "$paths" ]] && paths="$HOME/code $HOME/dev $HOME/Documents/development"
-  extra="$(_tm show-option -gqv @cockpit-extra 2>/dev/null)"
+  # Options live in a server. From a plain shell there may be none yet, and every
+  # read would come back empty: the picker would scan the default roots and ignore
+  # the configured ones without saying so. Ask a throwaway server instead. All
+  # picker options are read here, together, so it is gone before fzf opens.
+  conf_sock="${COCKPIT_SOCKET:-}"
+  conf_tmp=""
+  if ! _tm show-options -g >/dev/null 2>&1; then
+    conf_tmp="cockpit-conf-$$"
+    conf_sock="$conf_tmp"
+    trap 'cockpit_conf_server_stop "$conf_tmp"' EXIT
+    cockpit_conf_server "$conf_tmp"
+  fi
+  picker_opt() { COCKPIT_SOCKET="$conf_sock" cockpit_opt "$1" "$2"; }
+  paths="$(picker_opt @cockpit-paths "$HOME/code $HOME/dev $HOME/Documents/development")"
+  extra="$(picker_opt @cockpit-extra "")"
+  zoxide_on="$(picker_opt @cockpit-zoxide on)"
+  limit="$(picker_opt @cockpit-zoxide-limit 200)"
+  if [[ -n "$conf_tmp" ]]; then
+    cockpit_conf_server_stop "$conf_tmp"
+    trap - EXIT
+  fi
   eval "roots=($paths)"        # expand ~ and globs
   eval "extra_dirs=($extra)"   # literal dirs to include verbatim
 
@@ -75,12 +93,11 @@ else
         find "${roots[@]}" -mindepth 1 -maxdepth 1 -type d ! -name '.*' 2>/dev/null
         [[ ${#extra_dirs[@]} -gt 0 ]] && printf '%s\n' "${extra_dirs[@]}"
       } | sort -u | sed 's/^/e\t/'
-      if [[ "$(cockpit_opt @cockpit-zoxide on)" != off ]] && command -v zoxide >/dev/null 2>&1; then
+      if [[ "$zoxide_on" != off ]] && command -v zoxide >/dev/null 2>&1; then
         # A non-numeric limit would make `head` fail and print its usage error
         # INTO the picker (this whole block is a command substitution feeding
         # fzf), so a bad value falls back to the default rather than corrupting
         # the candidate list.
-        limit="$(cockpit_opt @cockpit-zoxide-limit 200)"
         [[ "$limit" =~ ^[0-9]+$ ]] || limit=200
         # Cap AFTER the filters, never before: a history full of hidden dirs and
         # dead paths would otherwise spend the whole budget on entries that can
