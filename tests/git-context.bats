@@ -30,8 +30,8 @@ _mkrepo() {
   _mkrepo "$r" trunk
   run bash "$SCRIPTS/git-context.sh" "$r"
   [ "$status" -eq 0 ]
-  [[ "$output" == *trunk* ]]
-  [[ "$output" == *"#["* ]]   # the [G] chip is styled
+  [[ "$output" == *trunk* ]] || false
+  [[ "$output" == *"#["* ]] || false   # the [G] chip is styled
 }
 
 @test "git-context flags a dirty work tree" {
@@ -39,7 +39,7 @@ _mkrepo() {
   _mkrepo "$r" trunk
   touch "$r/newfile"
   run bash "$SCRIPTS/git-context.sh" "$r"
-  [[ "$output" == *"*1"* ]]   # one dirty (untracked) file
+  [[ "$output" == *"*1"* ]] || false   # one dirty (untracked) file
 }
 
 @test "git-context honors @cockpit-color-git" {
@@ -47,5 +47,5 @@ _mkrepo() {
   _mkrepo "$r" trunk
   tmux -L "$COCKPIT_SOCKET" set -g @cockpit-color-git colour99
   run bash "$SCRIPTS/git-context.sh" "$r"
-  [[ "$output" == *"colour99"* ]]
+  [[ "$output" == *"colour99"* ]] || false
 }

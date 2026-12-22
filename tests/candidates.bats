@@ -93,7 +93,7 @@ tagged() { printf '%b\n' "$@"; }
   # so its repos are `e` children and nothing suppresses them
   run tagged 'e\t/home/u/code/github.com/owner/repo' 'z\t/home/u/code/github.com'
   result="$(printf '%s\n' "$output" | cockpit_prune_nested)"
-  [[ "$result" == *"/home/u/code/github.com/owner/repo"* ]]
+  [[ "$result" == *"/home/u/code/github.com/owner/repo"* ]] || false
 }
 
 @test "prune: KNOWN LIMIT — a container you visit more than its projects wins" {
@@ -111,7 +111,7 @@ tagged() { printf '%b\n' "$@"; }
   run tagged 'e\t/home/u/work/monorepo' 'e\t/home/u/work/monorepo/services'
   result="$(printf '%s\n' "$output" | cockpit_prune_nested)"
   [ "$(printf '%s\n' "$result" | wc -l | tr -d ' ')" -eq 2 ]
-  [[ "$result" == *"/home/u/work/monorepo/services"* ]]
+  [[ "$result" == *"/home/u/work/monorepo/services"* ]] || false
 }
 
 @test "prune: a configured path is not shadowed by a zoxide ancestor" {
@@ -125,9 +125,9 @@ tagged() { printf '%b\n' "$@"; }
   # path, silently truncating everything after it
   run tagged 'no-tab-line' 'e\t/a/b' 'z\t/c/d'
   result="$(printf '%s\n' "$output" | cockpit_prune_nested)"
-  [[ "$result" == *"/a/b"* ]]
-  [[ "$result" == *"/c/d"* ]]
-  [[ "$result" != *"no-tab-line"* ]]
+  [[ "$result" == *"/a/b"* ]] || false
+  [[ "$result" == *"/c/d"* ]] || false
+  [[ "$result" != *"no-tab-line"* ]] || false
 }
 
 @test "prune: a trailing slash is normalized, not treated as a second path" {
@@ -157,7 +157,7 @@ tagged() { printf '%b\n' "$@"; }
   run tagged 'z\t/home/u/work/app' 'z\t/home/u/work/app-legacy'
   result="$(printf '%s\n' "$output" | cockpit_prune_nested)"
   [ "$(printf '%s\n' "$result" | wc -l | tr -d ' ')" -eq 2 ]
-  [[ "$result" == *"app-legacy"* ]]
+  [[ "$result" == *"app-legacy"* ]] || false
 }
 
 @test "prune: a path with spaces survives the tab-delimited round trip" {

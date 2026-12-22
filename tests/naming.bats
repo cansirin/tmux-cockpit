@@ -46,7 +46,7 @@ setup() {
 @test "cockpit_name_hash is a stable 6-char hex tag" {
   run cockpit_name_hash /home/u/work/app
   [ "$status" -eq 0 ]
-  [[ "$output" =~ ^[0-9a-f]{6}$ ]]
+  [[ "$output" =~ ^[0-9a-f]{6}$ ]] || false
 }
 
 @test "cockpit_name_hash is deterministic per path and differs across paths" {
