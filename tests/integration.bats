@@ -382,3 +382,65 @@ teardown() {
   [[ "$output" != *".claude"* ]]
   [[ "$output" != *".github"* ]]
 }
+
+# ── no server yet: the picker run from a plain shell ──────────────────────────
+
+# A home whose tmux config names a glob root, the layout the default roots miss:
+# ~/code is a default root, so only its child github.com would be scanned.
+no_server_home() {
+  tmux -L "$COCKPIT_SOCKET" kill-server
+  home="$BATS_TEST_TMPDIR/home"
+  repo="$home/code/github.com/owner/repo"; mkdir -p "$repo"
+  loose="$home/elsewhere/loose"; mkdir -p "$loose"
+  visited="$home/visited"; mkdir -p "$visited"
+  cat > "$home/.tmux.conf" <<CONF
+set -g @cockpit-paths "\$HOME/code/github.com/*"
+set -g @cockpit-extra "$loose"
+set -g @cockpit-zoxide off
+CONF
+  stub="$BATS_TEST_TMPDIR/stub"; mkdir -p "$stub"
+  printf '#!/bin/sh\ncat > "%s/candidates"\n' "$BATS_TEST_TMPDIR" > "$stub/fzf"
+  printf '#!/bin/sh\nprintf "%%s\\n" "%s"\n' "$visited" > "$stub/zoxide"
+  chmod +x "$stub/fzf" "$stub/zoxide"
+  # sockets of our own, so what the picker leaves behind can be counted
+  sockets="$(mktemp -d /tmp/cockpit.XXXXXX)"
+}
+
+run_picker_without_server() {
+  env -u TMUX -u XDG_CONFIG_HOME HOME="$home" TMUX_TMPDIR="$sockets" PATH="$stub:$PATH" \
+    bash "$SCRIPTS/sessionizer.sh" 2>/dev/null || true
+}
+
+@test "with no server running, the picker still honors the options in tmux.conf" {
+  no_server_home
+  run_picker_without_server
+  rm -rf "$sockets"
+
+  run cat "$BATS_TEST_TMPDIR/candidates"
+  [[ "$output" == *"$repo"* ]] || false      # @cockpit-paths
+  [[ "$output" == *"$loose"* ]] || false     # @cockpit-extra
+  [[ "$output" != *"$visited"* ]] || false   # @cockpit-zoxide off
+}
+
+@test "with no server running, a cancelled picker leaves no server or socket behind" {
+  no_server_home
+  run_picker_without_server
+  left="$(find "$sockets" -type s)"
+  rm -rf "$sockets"
+
+  [ -s "$BATS_TEST_TMPDIR/candidates" ]   # the picker did run
+  [ -z "$left" ]
+}
+
+@test "a running server's options win over tmux.conf" {
+  no_server_home
+  rm -rf "$sockets"
+  live="$BATS_TEST_TMPDIR/live"; mkdir -p "$live/project"
+  tmux -L "$COCKPIT_SOCKET" -f /dev/null new-session -d -s base
+  tmux -L "$COCKPIT_SOCKET" set -g @cockpit-paths "$live"
+  HOME="$home" PATH="$stub:$PATH" TMUX="fake" bash "$SCRIPTS/sessionizer.sh" 2>/dev/null || true
+
+  run cat "$BATS_TEST_TMPDIR/candidates"
+  [[ "$output" == *"$live/project"* ]] || false
+  [[ "$output" != *"$repo"* ]] || false
+}

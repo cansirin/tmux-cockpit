@@ -20,6 +20,26 @@ cockpit_opt() {
   printf '%s' "${v:-$2}"
 }
 
+# cockpit_conf_server NAME -> start a throwaway server on socket NAME that has
+# read the user's tmux config, so its options can be asked for while no real
+# server is running. A separate socket, never the default one: the config also
+# runs plugins, and one that restores sessions in the background would otherwise
+# find the real server the picker is about to create. exit-empty is off because a
+# server with no sessions exits between two questions.
+cockpit_conf_server() {
+  tmux -L "$1" start-server \; set -g exit-empty off >/dev/null 2>&1
+}
+
+# cockpit_conf_server_stop NAME -> stop it and remove its socket, which tmux
+# leaves on disk.
+cockpit_conf_server_stop() {
+  local sock
+  sock="$(tmux -L "$1" display-message -p '#{socket_path}' 2>/dev/null)"
+  tmux -L "$1" kill-server 2>/dev/null
+  [ -S "$sock" ] && rm -f "$sock"
+  return 0
+}
+
 # cockpit_stale_server -> a one-line warning when the RUNNING server is not the
 # tmux now installed, else nothing. A package upgrade swaps the binary under a
 # live server, and Homebrew deletes the old one, so the server keeps running a
