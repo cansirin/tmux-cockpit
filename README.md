@@ -69,6 +69,11 @@ set -g @cockpit-extra "$HOME/work/big-monorepo"
 # a folder of per-project layout overrides: <session-name>.sh
 set -g @cockpit-layouts "~/.config/tmux/layouts"
 
+# Keep your global pane-border-status and pane-border-format on load and reload.
+# Set before TPM so new default layouts inherit both instead of showing the
+# pane index and title at the top. Existing window overrides stay in place.
+# set -g @cockpit-inherit-pane-labels on
+
 # the picker also reads zoxide's frecency list when zoxide is installed, so a
 # project you've visited is findable with no config. Opt out / retune:
 # set -g @cockpit-zoxide off

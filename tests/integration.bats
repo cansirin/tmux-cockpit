@@ -65,6 +65,24 @@ teardown() {
   bash "$SCRIPTS/layout-default.sh" cockpit "$HOME" ""
   run tmux -L "$COCKPIT_SOCKET" list-panes -t cockpit
   [ "${#lines[@]}" -eq 4 ]
+  run tmux -L "$COCKPIT_SOCKET" display-message -p -t cockpit '#{pane-border-status}:#{pane-border-format}'
+  [ "$output" = 'top: #{pane_index} #{pane_title} ' ]
+}
+
+@test "default layout inherits global pane labels across reloads when opted in" {
+  tmux -L "$COCKPIT_SOCKET" set -g @cockpit-inherit-pane-labels on
+  tmux -L "$COCKPIT_SOCKET" set -g pane-border-status bottom
+  tmux -L "$COCKPIT_SOCKET" set -g pane-border-format '#{?pane_active,>, } #{pane_title}'
+  bash "$SCRIPTS/../cockpit.tmux"
+  bash "$SCRIPTS/layout-default.sh" base "$HOME" ""
+  run tmux -L "$COCKPIT_SOCKET" display-message -p -t base '#{pane-border-status}:#{pane-border-format}'
+  [ "$output" = 'bottom:#{?pane_active,>, } #{pane_title}' ]
+
+  tmux -L "$COCKPIT_SOCKET" set -g pane-border-status off
+  tmux -L "$COCKPIT_SOCKET" set -g pane-border-format '#{pane_id}'
+  bash "$SCRIPTS/../cockpit.tmux"
+  run tmux -L "$COCKPIT_SOCKET" display-message -p -t base '#{pane-border-status}:#{pane-border-format}'
+  [ "$output" = 'off:#{pane_id}' ]
 }
 
 @test "layout runs the main-pane command when one is given" {
