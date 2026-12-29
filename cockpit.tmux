@@ -59,6 +59,7 @@ menu=(
   "split right"      "|" "split-window -h -c '#{pane_current_path}'"
   "split down"       "-" "split-window -v -c '#{pane_current_path}'"
   "zoom pane"         z  "resize-pane -Z"
+  "equal columns"     c  "select-layout even-horizontal"
   ""
   "new window"        n  "new-window -c '#{pane_current_path}'"
   "rename window"     "," "command-prompt -I '#W' 'rename-window %%'"
