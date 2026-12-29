@@ -99,6 +99,7 @@ teardown() {
   tmux -L "$COCKPIT_SOCKET" set -g @cockpit-menu-extra '"hello extra" H "display hi"'
   COCKPIT_SOCKET="$COCKPIT_SOCKET" bash "${BATS_TEST_DIRNAME}/../cockpit.tmux"
   run tmux -L "$COCKPIT_SOCKET" list-keys -T prefix
+  [[ "$output" == *'"equal columns" c "select-layout even-horizontal"'* ]] || false
   [[ "$output" == *"rename window"* ]] || false   # a restored default entry
   [[ "$output" == *"reload config"* ]] || false   # another restored default entry
   [[ "$output" == *"JUMP to project"* ]] || false # the built-in project picker entry

@@ -16,6 +16,7 @@ Built by [@cansirin](https://github.com/cansirin), stolen with love by
 | `Ctrl-f` (no prefix) | floating fuzzy **project picker** — create-or-jump to any project's session, works even inside vim/claude |
 | `prefix + f` | same picker |
 | `prefix + Space` | **menu of everything** (split, zoom, jump, detach, all-keys) — recall, not memorize |
+| `prefix + Space` → `c` | **equal columns** — arrange all panes in the current window side by side at equal widths |
 | `prefix + Space` → `e` | **edit reminders** — pop open the reminders file in `$EDITOR` |
 | `prefix + Space` → `a` | **add reminder** — type a line, it's appended to the reminders file (quick capture) |
 | status bar | a **labelled legend** — `[S]` sessions · `[G]` git context · centred window list · `[R]` reminders (its own row), each a colored section tag |
