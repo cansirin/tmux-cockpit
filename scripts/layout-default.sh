@@ -38,8 +38,10 @@ while IFS= read -r pid; do
   i=$((i + 1))
 done < <(_tm list-panes -t "$win" -F '#{pane_id}')
 
-_tm set-window-option -t "$win" pane-border-status top
-_tm set-window-option -t "$win" pane-border-format ' #{pane_index} #{pane_title} '
+if [ "$(cockpit_opt @cockpit-inherit-pane-labels off)" != on ]; then
+  _tm set-window-option -t "$win" pane-border-status top
+  _tm set-window-option -t "$win" pane-border-format ' #{pane_index} #{pane_title} '
+fi
 
 # main pane = the first one; run the command there (if any), then focus it
 main="$(_tm list-panes -t "$win" -F '#{pane_id}' | head -1)"

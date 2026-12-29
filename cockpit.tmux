@@ -19,6 +19,8 @@
 #   @cockpit-zoxide-limit  how many zoxide entries to take (default 200)
 #   @cockpit-main-cmd   command launched in the cockpit's main pane (e.g. 'claude')
 #   @cockpit-layouts    optional dir of per-project layouts (<session-name>.sh)
+#   @cockpit-inherit-pane-labels  'on' leaves pane-border-status and pane-border-format
+#                       to your tmux config, including in the default layout
 #   @cockpit-menu-extra extra prefix+Space menu entries, as: '"label" key "command" ...'
 #   @cockpit-reminders-file  file of reminders, one per line (skip #/blank, ~ expands);
 #                       shows them on the [R] row. Edit via prefix+Space → e.
@@ -90,8 +92,10 @@ _tm bind -n C-f display-popup -E -w 60% -h 50% "$SCRIPTS/sessionizer.sh"
 # default cockpit layout's own window-scoped format wins where it applies and
 # everything else falls back to this one. #{session_name} is read live from the
 # format, so no per-pane select-pane -T seed is needed.
-_tm set -g pane-border-status top
-_tm set -g pane-border-format ' #{session_name} · #{pane_title} '
+if [ "$(cockpit_opt @cockpit-inherit-pane-labels off)" != on ]; then
+  _tm set -g pane-border-status top
+  _tm set -g pane-border-format ' #{session_name} · #{pane_title} '
+fi
 
 # Two-row labelled status. The main row spreads three groups space-between
 # (status-justify centre, repaired below when tmux's `left` is still in place):
